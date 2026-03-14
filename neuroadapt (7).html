@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NeuroAdapt – Adaptive Learning Platform</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=OpenDyslexic&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f0f4ff;--surface:#fff;--surface2:#f7f9ff;
+    --primary:#6c63ff;--primary-light:#e8e7ff;--primary-dark:#4a42d6;
+    --accent:#ff6b9d;--accent2:#ffd166;--accent3:#06d6a0;
+    --text:#1a1a2e;--text2:#4a4a6a;--text3:#8888aa;
+    --border:#e0e4f0;--radius:16px;--radius-sm:8px;--shadow:0 4px 24px rgba(108,99,255,0.08);
+    --font:'Lexend',sans-serif;--font-size:16px;--spacing:1.8;
+    --overlay-bg:transparent;
+  }
+  body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:var(--font-size);line-height:var(--spacing);min-height:100vh;}
+  body.dyslexia-mode{--font:'OpenDyslexic',sans-serif;--font-size:18px;--spacing:2.2;letter-spacing:0.05em;word-spacing:0.1em;}
+  body.adhd-mode{--bg:#f8f9ff;--surface:#fff;}
+  body.overlay-yellow{background-color:#fffde7!important}
+  body.overlay-sepia{background-color:#f5f0e8!important}
+  body.overlay-blue{background-color:#e8f4ff!important}
+  body.high-contrast{--bg:#000;--surface:#111;--text:#fff;--text2:#ccc;--border:#555;--primary:#a599ff}
+  .app-shell{display:flex;min-height:100vh}
+  .sidebar{width:260px;background:var(--surface);border-right:1px solid var(--border);padding:24px 16px;display:flex;flex-direction:column;gap:8px;position:fixed;height:100vh;overflow-y:auto;z-index:100;transition:transform 0.3s}
+  .sidebar.hidden{transform:translateX(-260px)}
+  .main{flex:1;margin-left:260px;padding:32px;transition:margin 0.3s}
+  .main.full-width{margin-left:0}
+  .logo{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:16px}
+  .logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:700}
+  .logo-text{font-size:18px;font-weight:700;color:var(--primary)}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text2);font-size:14px;font-weight:500;transition:all 0.15s;border:none;background:none;width:100%;text-align:left}
+  .nav-item:hover{background:var(--primary-light);color:var(--primary)}
+  .nav-item.active{background:var(--primary-light);color:var(--primary);font-weight:600}
+  .nav-icon{font-size:18px;width:24px;text-align:center}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+  .card-sm{padding:16px;border-radius:var(--radius-sm)}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;cursor:pointer;transition:all 0.15s;border:none;font-family:var(--font)}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-dark);transform:translateY(-1px)}
+  .btn-secondary{background:var(--primary-light);color:var(--primary)}
+  .btn-secondary:hover{background:#d8d5ff}
+  .btn-ghost{background:none;border:1px solid var(--border);color:var(--text2)}
+  .btn-ghost:hover{background:var(--surface2)}
+  .btn-accent{background:var(--accent);color:#fff}
+  .btn-accent:hover{background:#e55585}
+  .btn-sm{padding:6px 14px;font-size:13px}
+  .btn-lg{padding:14px 28px;font-size:16px}
+  input,textarea,select{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:var(--font);color:var(--text);background:var(--surface);outline:none;transition:border 0.15s}
+  input:focus,textarea:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light)}
+  textarea{resize:vertical;min-height:120px}
+  h1{font-size:28px;font-weight:700;color:var(--text);margin-bottom:8px}
+  h2{font-size:22px;font-weight:600;color:var(--text);margin-bottom:8px}
+  h3{font-size:18px;font-weight:600;color:var(--text);margin-bottom:6px}
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+  .badge-purple{background:#ede9fe;color:#6c63ff}
+  .badge-green{background:#d1fae5;color:#059669}
+  .badge-amber{background:#fef3c7;color:#d97706}
+  .badge-red{background:#fee2e2;color:#dc2626}
+  .badge-blue{background:#dbeafe;color:#2563eb}
+  .progress-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:4px;transition:width 0.5s}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .flex{display:flex;align-items:center;gap:12px}
+  .flex-between{display:flex;align-items:center;justify-content:space-between}
+  .page-header{margin-bottom:32px}
+  .tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;background:var(--primary-light);color:var(--primary)}
+  .spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin 0.7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .fade-in{animation:fadeIn 0.3s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .slide-card{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border-radius:var(--radius);padding:40px;text-align:center;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .slide-card::before{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;background:rgba(255,255,255,0.08);border-radius:50%}
+  .slide-card .slide-icon{font-size:56px;margin-bottom:16px}
+  .slide-card .slide-text{font-size:20px;font-weight:600;line-height:1.5}
+  .chat-bubble{padding:12px 16px;border-radius:12px;max-width:80%;font-size:14px;line-height:1.6;margin-bottom:8px}
+  .chat-user{background:var(--primary);color:#fff;border-bottom-right-radius:4px;margin-left:auto}
+  .chat-ai{background:var(--surface2);color:var(--text);border-bottom-left-radius:4px;border:1px solid var(--border)}
+  .quiz-option{padding:12px 16px;border:2px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all 0.15s;font-size:14px}
+  .quiz-option:hover{border-color:var(--primary);background:var(--primary-light)}
+  .quiz-option.correct{border-color:#059669;background:#d1fae5;color:#059669}
+  .quiz-option.wrong{border-color:#dc2626;background:#fee2e2;color:#dc2626}
+  .quiz-option.selected{border-color:var(--primary);background:var(--primary-light)}
+  .timer-circle{width:80px;height:80px;border-radius:50%;border:4px solid var(--primary);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--primary);background:var(--primary-light)}
+  .highlight-keyword{background:var(--accent2);padding:1px 4px;border-radius:3px;font-weight:600}
+  .chunk-block{padding:16px;border-left:3px solid var(--primary);background:var(--surface2);border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin-bottom:12px}
+  .nudge-banner{background:linear-gradient(135deg,#ffd166,#ff9f43);color:#333;padding:12px 20px;border-radius:var(--radius-sm);margin-bottom:16px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500}
+  .tooltip{position:relative;display:inline-block}
+  .settings-panel{position:fixed;right:0;top:0;width:320px;height:100vh;background:var(--surface);border-left:1px solid var(--border);padding:24px;overflow-y:auto;z-index:200;box-shadow:-4px 0 24px rgba(0,0,0,0.08);transform:translateX(320px);transition:transform 0.3s}
+  .settings-panel.open{transform:translateX(0)}
+  .toggle-switch{position:relative;width:44px;height:24px;flex-shrink:0}
+  .toggle-switch input{opacity:0;width:0;height:0}
+  .toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:12px;cursor:pointer;transition:0.2s}
+  .toggle-slider::before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:0.2s}
+  input:checked+.toggle-slider{background:var(--primary)}
+  input:checked+.toggle-slider::before{transform:translateX(20px)}
+  .onboarding-step{max-width:640px;margin:0 auto}
+  .option-card{border:2px solid var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;transition:all 0.15s;text-align:center}
+  .option-card:hover{border-color:var(--primary);background:var(--primary-light)}
+  .option-card.selected{border-color:var(--primary);background:var(--primary-light)}
+  .option-card .opt-icon{font-size:32px;margin-bottom:8px}
+  .lang-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+  .lang-btn{padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;text-align:center;font-size:13px;transition:all 0.15s;background:var(--surface)}
+  .lang-btn:hover,.lang-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+  .video-frame{background:linear-gradient(135deg,#1a1a2e,#16213e);border-radius:var(--radius);padding:32px;text-align:center;color:#fff;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  .img-result{border-radius:var(--radius-sm);border:1px solid var(--border);overflow:hidden;text-align:center;padding:20px;background:var(--surface2)}
+
+  /* ── Eye Tracking ─────────────────────────────────────────────────── */
+  .eye-tracker-panel{position:fixed;bottom:24px;right:24px;z-index:300;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:0 8px 32px rgba(0,0,0,0.12);width:280px;transition:all 0.3s}
+  .eye-tracker-panel.minimised{width:52px;height:52px;padding:0;overflow:hidden;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px}
+  .eye-dot{width:10px;height:10px;border-radius:50%;background:var(--accent3);display:inline-block;animation:blink 1.4s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+  .gaze-box{width:100%;height:80px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border);position:relative;overflow:hidden;margin:8px 0}
+  .gaze-cursor{width:14px;height:14px;border-radius:50%;background:var(--primary);position:absolute;transform:translate(-50%,-50%);transition:left 0.08s,top 0.08s;box-shadow:0 0 0 4px rgba(108,99,255,0.2)}
+  .alert-banner{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:400;background:#fff;border:2px solid var(--accent);border-radius:var(--radius);padding:14px 24px;box-shadow:0 8px 32px rgba(0,0,0,0.15);display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;animation:slideDown 0.3s ease;max-width:420px;width:90%}
+  @keyframes slideDown{from{opacity:0;transform:translateX(-50%) translateY(-20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+  .stat-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)}
+  .stat-row:last-child{border-bottom:none}
+  .focus-score-ring{width:64px;height:64px;margin:0 auto 8px}
+  .eye-page-full{max-width:900px}
+  .heatmap-wrap{position:relative;width:100%;height:200px;background:var(--surface2);border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border)}
+  .heatmap-dot{position:absolute;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,rgba(108,99,255,0.55) 0%,rgba(108,99,255,0) 70%);transform:translate(-50%,-50%);pointer-events:none}
+  @media(max-width:768px){
+    .sidebar{transform:translateX(-260px)}
+    .sidebar.open{transform:translateX(0)}
+    .main{margin-left:0;padding:16px}
+    .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+  }
+  .gemini-key-bar{background:var(--accent2);padding:12px 20px;border-radius:var(--radius-sm);margin-bottom:24px;display:flex;align-items:center;gap:12px;font-size:13px}
+  .gemini-key-bar input{margin:0;flex:1;height:36px;font-size:13px}
+  .api-key-banner{background:linear-gradient(135deg,#fff8e1,#fff3cd);border:2px solid #ffc107;border-radius:var(--radius);padding:24px 28px;margin-bottom:28px;box-shadow:0 2px 12px rgba(255,193,7,0.15)}
+  .api-key-banner.has-key{background:linear-gradient(135deg,#e8f5e9,#f1f8e9);border-color:#4caf50}
+  .api-key-banner-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
+  .api-key-banner-title{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700;color:#333}
+  .api-key-banner-body{margin-top:20px}
+  .api-key-input-row{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  .api-key-input-row input{flex:1;height:52px;font-size:16px;padding:0 18px;border-radius:10px;border:2px solid #ffc107;background:#fffde7;color:#333;font-family:monospace;letter-spacing:0.04em}
+  .api-key-input-row input:focus{border-color:#ff9800;outline:none;box-shadow:0 0 0 3px rgba(255,152,0,0.2)}
+  .api-key-input-row input.has-key{border-color:#4caf50;background:#f1f8e9}
+  .api-key-save-btn{height:52px;padding:0 24px;font-size:15px;font-weight:700;border-radius:10px;background:#ff9800;color:#fff;border:none;cursor:pointer;white-space:nowrap;transition:all 0.15s;font-family:var(--font)}
+  .api-key-save-btn:hover{background:#f57c00;transform:translateY(-1px)}
+  .api-key-save-btn.saved{background:#4caf50}
+  .api-key-toggle-btn{height:52px;padding:0 18px;font-size:14px;font-weight:600;border-radius:10px;background:rgba(0,0,0,0.06);color:#555;border:none;cursor:pointer;white-space:nowrap;font-family:var(--font)}
+  .api-key-hint{font-size:13px;color:#666;display:flex;align-items:center;gap:6px}
+  .adhd-focus-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+  .adhd-focus-content{background:var(--surface);border-radius:var(--radius);padding:40px;max-width:600px;width:100%;font-size:20px;line-height:2;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3)}
+  .stat-card{background:var(--surface2);border-radius:var(--radius-sm);padding:16px;text-align:center}
+  .stat-card .stat-val{font-size:28px;font-weight:700;color:var(--primary)}
+  .stat-card .stat-label{font-size:12px;color:var(--text3);margin-top:4px}
+  .landing-hero{text-align:center;padding:80px 20px;background:linear-gradient(135deg,#f0f4ff,#e8e7ff)}
+  .landing-hero h1{font-size:48px;font-weight:800;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:16px}
+  .landing-hero p{font-size:18px;color:var(--text2);max-width:560px;margin:0 auto 32px}
+  .feature-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;margin-top:40px}
+  .feature-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;text-align:center}
+  .feature-card .feat-icon{font-size:40px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback}=React;
+
+// ── Gemini API helper ──────────────────────────────────────────────────────
+let _workingModel=null;
+async function callGemini(apiKey,prompt,maxTokens=2000){
+  if(!apiKey)throw new Error("Please add your Gemini API key using the banner above.");
+  // If we already found a working model, use it directly
+  if(_workingModel){
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${_workingModel}:generateContent?key=${apiKey}`,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:maxTokens,temperature:0.7}})
+    });
+    const d=await r.json();
+    if(!d.error){const t=d.candidates?.[0]?.content?.parts?.[0]?.text||"";if(t)return t;}
+  }
+  // Auto-discover working model from the API
+  let models=[];
+  try{
+    const lr=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+    const ld=await lr.json();
+    if(ld.models){
+      models=ld.models
+        .filter(m=>m.supportedGenerationMethods&&m.supportedGenerationMethods.includes("generateContent"))
+        .map(m=>m.name.replace("models/",""))
+        .filter(m=>m.includes("flash")||m.includes("pro"));
+    }
+  }catch(e){}
+  // Prefer flash models, known good ones first
+  const preferred=["gemini-2.0-flash","gemini-2.0-flash-001","gemini-1.5-flash","gemini-1.5-flash-001","gemini-2.5-flash-preview-04-17"];
+  const ordered=[...preferred.filter(p=>models.includes(p)||models.length===0),...models.filter(m=>!preferred.includes(m))];
+  if(ordered.length===0)ordered.push("gemini-2.0-flash","gemini-1.5-flash");
+  let lastErr="No working model found. Check your API key has access to Gemini.";
+  for(const model of ordered){
+    try{
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:maxTokens,temperature:0.7}})
+      });
+      const d=await r.json();
+      if(d.error){lastErr=d.error.message;continue;}
+      const text=d.candidates?.[0]?.content?.parts?.[0]?.text||"";
+      if(text){_workingModel=model;console.log("Using Gemini model:",model);return text;}
+    }catch(e){lastErr=e.message;}
+  }
+  throw new Error(lastErr);
+}
+
+function safeParseJSON(text){
+  if(!text)throw new Error("Empty response from AI");
+  // Strip markdown fences
+  let t=text.replace(/^```(?:json)?\s*/,'').replace(/\s*```\s*$/,'').trim();
+  // Find array or object boundaries
+  const arrStart=t.indexOf('['),objStart=t.indexOf('{');
+  const isArr=arrStart!==-1&&(objStart===-1||arrStart<objStart);
+  if(isArr){
+    const end=t.lastIndexOf(']');
+    t=end!==-1?t.slice(arrStart,end+1):t.slice(arrStart);
+  } else if(objStart!==-1){
+    const end=t.lastIndexOf('}');
+    t=end!==-1?t.slice(objStart,end+1):t.slice(objStart);
+  }
+  // Try direct parse first
+  try{return JSON.parse(t);}catch(_){}
+  // Try to repair truncated JSON array by closing open objects
+  try{
+    // Count unclosed braces/brackets
+    let depth=0,inStr=false,esc=false,last=-1;
+    for(let i=0;i<t.length;i++){
+      const c=t[i];
+      if(esc){esc=false;continue;}
+      if(c==='\\'){esc=true;continue;}
+      if(c==='"'&&!esc){inStr=!inStr;continue;}
+      if(!inStr){
+        if(c==='{'||c==='[')depth++;
+        if(c==='}'||c===']'){depth--;last=i;}
+      }
+    }
+    // Trim to last valid closing char and close the array
+    let fixed=t.slice(0,last+1);
+    // If it was an array and depth>0, close open objects then the array
+    if(isArr&&!fixed.trim().endsWith(']')){
+      fixed=fixed.replace(/,\s*$/,'')+']';
+    }
+    return JSON.parse(fixed);
+  }catch(_){}
+  // Last resort: extract individual JSON objects with regex
+  const objects=[];
+  const re=/\{[^{}]*\}/g;let m;
+  while((m=re.exec(t))!==null){try{objects.push(JSON.parse(m[0]));}catch(_){}}
+  if(objects.length>0)return objects;
+  throw new Error("Could not parse AI response as JSON. Raw: "+t.slice(0,120));
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+const LANGUAGES=["English","Hindi","Kannada","Spanish","French","Tamil","Telugu","German","Arabic","Chinese","Japanese","Portuguese","Bengali"];
+const ICONS=["🧠","🌟","📚","💡","🎯","🔬","📊","🏆","⚡","🎨","🌍","🔮"];
+
+function Spinner(){return <span className="spinner"/>}
+
+function ApiKeyBanner({apiKey,setApiKey}){
+  const [show,setShow]=useState(false);
+  const [collapsed,setCollapsed]=useState(!!apiKey);
+  const [draft,setDraft]=useState(apiKey||'');
+  const [saved,setSaved]=useState(false);
+
+  const save=()=>{
+    const trimmed=draft.trim();
+    if(!trimmed)return;
+    setApiKey(trimmed);
+    setSaved(true);
+    setCollapsed(true);
+    setTimeout(()=>setSaved(false),2500);
+  };
+
+  const hasKey=!!apiKey;
+
+  return(
+    <div className={"api-key-banner"+(hasKey?" has-key":"")}>
+      <div className="api-key-banner-header" onClick={()=>setCollapsed(c=>!c)}>
+        <div className="api-key-banner-title">
+          <span style={{fontSize:26}}>{hasKey?"✅":"🔑"}</span>
+          <div>
+            <div>{hasKey?"Gemini API Key Connected":"Connect Your Gemini API Key"}</div>
+            {hasKey&&collapsed&&<div style={{fontSize:12,fontWeight:400,color:"#555",marginTop:2}}>
+              {apiKey.slice(0,8)}{"•".repeat(12)}{apiKey.slice(-4)} · Auto-selects best available model
+            </div>}
+          </div>
+          {!hasKey&&<span className="badge badge-amber" style={{marginLeft:8}}>Required for AI features</span>}
+        </div>
+        <span style={{fontSize:22,color:"#888",transition:"transform 0.2s",display:"inline-block",transform:collapsed?"rotate(0deg)":"rotate(180deg)"}}>▾</span>
+      </div>
+
+      {!collapsed&&(
+        <div className="api-key-banner-body">
+          <p style={{fontSize:14,color:"#555",marginBottom:16,lineHeight:1.7}}>
+            Enter your Gemini API key to unlock all AI features — simplification, quizzes, slides, assistant, translations and more.
+            {" "}<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={{color:"#ff9800",fontWeight:700}}>Get a free key at aistudio.google.com →</a>
+          </p>
+          <div className="api-key-input-row">
+            <input
+              type={show?"text":"password"}
+              className={draft.trim().length>10?"has-key":""}
+              value={draft}
+              onChange={e=>{setDraft(e.target.value);}}
+              placeholder="Paste your Gemini API key here…  e.g. AIzaSy..."
+              onKeyDown={e=>e.key==="Enter"&&save()}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <button className="api-key-toggle-btn" onClick={()=>setShow(s=>!s)}>{show?"🙈 Hide":"👁 Show"}</button>
+            <button className={"api-key-save-btn"+(saved?" saved":"")} onClick={save} disabled={!draft.trim()}>
+              {saved?"✓ Saved!":"💾 Save Key"}
+            </button>
+          </div>
+          <div className="api-key-hint">
+            <span>🔒</span>
+            <span>Your key is stored only in this browser session and never sent anywhere except Google's Gemini API.</span>
+          </div>
+          {hasKey&&(
+            <div style={{marginTop:12}}>
+              <button className="btn btn-ghost btn-sm" onClick={()=>{setApiKey("");setDraft("");}}>🗑 Remove Key</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GeminiKeyBar({apiKey,setApiKey}){
+  return React.createElement(ApiKeyBanner,{apiKey,setApiKey});
+}
+
+// ── Toggle Switch ────────────────────────────────────────────────────────────
+function Toggle({checked,onChange}){
+  return(
+    <label className="toggle-switch">
+      <input type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)}/>
+      <span className="toggle-slider"/>
+    </label>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// LANDING PAGE
+// ══════════════════════════════════════════════════════════════════
+function LandingPage({onStart}){
+  return(
+    <div className="fade-in">
+      <div className="landing-hero">
+        <div style={{fontSize:64,marginBottom:16}}>🧠</div>
+        <h1>NeuroAdapt</h1>
+        <p>The adaptive learning platform designed for neurodivergent students — simplifying education, reducing cognitive load, and personalising every learning experience.</p>
+        <button className="btn btn-primary btn-lg" onClick={onStart}>🚀 Start Learning</button>
+      </div>
+      <div style={{padding:'40px 20px'}}>
+        <h2 style={{textAlign:'center',marginBottom:8}}>Why Traditional Platforms Fail Neurodivergent Learners</h2>
+        <p style={{textAlign:'center',color:'var(--text2)',maxWidth:560,margin:'0 auto 32px'}}>Information overload, dense text, and rigid formats make learning inaccessible. NeuroAdapt changes that.</p>
+        <div className="feature-grid">
+          {[["🎯","Adaptive Content","Auto-simplifies complex material into digestible chunks"],
+            ["🔤","Dyslexia Support","OpenDyslexic fonts, spacing, and colour overlays"],
+            ["⚡","ADHD Focus Mode","One chunk at a time with Pomodoro timers"],
+            ["🔊","Text-to-Speech","Listen to content at your own pace"],
+            ["🤖","AI Assistant","Ask questions, get instant simplified answers"],
+            ["🌍","Multi-Language","Support for 12+ languages"],
+            ["🖼️","Text to Image","Turn concepts into visual summaries"],
+            ["🎬","Animated Video","Generate learning video scripts"],
+            ["📝","Smart Quizzes","Auto-generated comprehension quizzes"]
+          ].map(([icon,title,desc])=>(
+            <div key={title} className="feature-card">
+              <div className="feat-icon">{icon}</div>
+              <h3>{title}</h3>
+              <p style={{fontSize:13,color:'var(--text2)',marginTop:6}}>{desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ONBOARDING
+// ══════════════════════════════════════════════════════════════════
+function OnboardingPage({onComplete}){
+  const [step,setStep]=useState(0);
+  const [prefs,setPrefs]=useState({
+    name:'',difficulties:[],learningStyle:[],fontSize:'medium',overlay:'none',
+    difficulty:'medium',dyslexia:false,adhd:false,language:'English'
+  });
+
+  const toggle=(field,val)=>{
+    setPrefs(p=>{
+      const arr=[...p[field]];
+      const i=arr.indexOf(val);
+      if(i>-1)arr.splice(i,1);else arr.push(val);
+      return{...p,[field]:arr};
+    });
+  };
+
+  const steps=[
+    {title:"Welcome! What's your name?",content:(
+      <div>
+        <input value={prefs.name} onChange={e=>setPrefs(p=>({...p,name:e.target.value}))} placeholder="Your name…" style={{maxWidth:300}}/>
+      </div>
+    )},
+    {title:"What challenges do you face?",content:(
+      <div className="grid-2" style={{gap:12}}>
+        {[["🔤","Dyslexia","Reading difficulty"],["⚡","ADHD","Focus difficulty"],["😰","Anxiety","Feeling overwhelmed"],["🧩","Both","Reading & focus"]].map(([icon,label,sub])=>(
+          <div key={label} className={`option-card${prefs.difficulties.includes(label)?' selected':''}`} onClick={()=>toggle('difficulties',label)}>
+            <div className="opt-icon">{icon}</div>
+            <div style={{fontWeight:600}}>{label}</div>
+            <div style={{fontSize:12,color:'var(--text2)'}}>{sub}</div>
+          </div>
+        ))}
+      </div>
+    )},
+    {title:"How do you prefer to learn?",content:(
+      <div className="grid-2" style={{gap:12}}>
+        {[["📖","Reading","Text & notes"],["🔊","Listening","Audio explanations"],["🖼️","Visual","Images & slides"],["🎬","Video","Animated content"]].map(([icon,label,sub])=>(
+          <div key={label} className={`option-card${prefs.learningStyle.includes(label)?' selected':''}`} onClick={()=>toggle('learningStyle',label)}>
+            <div className="opt-icon">{icon}</div>
+            <div style={{fontWeight:600}}>{label}</div>
+            <div style={{fontSize:12,color:'var(--text2)'}}>{sub}</div>
+          </div>
+        ))}
+      </div>
+    )},
+    {title:"Choose your preferences",content:(
+      <div style={{display:'flex',flexDirection:'column',gap:16}}>
+        <div>
+          <label style={{fontSize:13,fontWeight:600,color:'var(--text2)',display:'block',marginBottom:6}}>Text Size</label>
+          <div style={{display:'flex',gap:8}}>
+            {['small','medium','large','xlarge'].map(s=>(
+              <button key={s} className={`btn ${prefs.fontSize===s?'btn-primary':'btn-ghost'} btn-sm`} onClick={()=>setPrefs(p=>({...p,fontSize:s}))}>{s}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label style={{fontSize:13,fontWeight:600,color:'var(--text2)',display:'block',marginBottom:6}}>Background Overlay</label>
+          <div style={{display:'flex',gap:8}}>
+            {['none','yellow','sepia','blue'].map(o=>(
+              <button key={o} className={`btn ${prefs.overlay===o?'btn-primary':'btn-ghost'} btn-sm`} onClick={()=>setPrefs(p=>({...p,overlay:o}))} style={{textTransform:'capitalize'}}>{o}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label style={{fontSize:13,fontWeight:600,color:'var(--text2)',display:'block',marginBottom:6}}>Preferred Language</label>
+          <select value={prefs.language} onChange={e=>setPrefs(p=>({...p,language:e.target.value}))}>
+            {LANGUAGES.map(l=><option key={l}>{l}</option>)}
+          </select>
+        </div>
+        <div>
+          <label style={{fontSize:13,fontWeight:600,color:'var(--text2)',display:'block',marginBottom:6}}>Content Difficulty</label>
+          <div style={{display:'flex',gap:8}}>
+            {['easy','medium','hard'].map(d=>(
+              <button key={d} className={`btn ${prefs.difficulty===d?'btn-primary':'btn-ghost'} btn-sm`} onClick={()=>setPrefs(p=>({...p,difficulty:d}))} style={{textTransform:'capitalize'}}>{d}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+    )},
+  ];
+
+  const canNext=()=>{
+    if(step===0)return prefs.name.trim().length>0;
+    return true;
+  };
+
+  return(
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:20,background:'var(--bg)'}}>
+      <div className="onboarding-step fade-in" style={{width:'100%'}}>
+        <div style={{textAlign:'center',marginBottom:32}}>
+          <div style={{fontSize:48}}>🧠</div>
+          <h1>Welcome to NeuroAdapt</h1>
+          <p style={{color:'var(--text2)'}}>Let's personalise your learning experience</p>
+        </div>
+        <div className="card">
+          <div style={{marginBottom:24}}>
+            <div className="flex-between" style={{marginBottom:8}}>
+              <span style={{fontSize:13,color:'var(--text3)'}}>Step {step+1} of {steps.length}</span>
+              <span className="badge badge-purple">{Math.round((step/steps.length)*100)}%</span>
+            </div>
+            <div className="progress-bar"><div className="progress-fill" style={{width:`${((step+1)/steps.length)*100}%`}}/></div>
+          </div>
+          <h2 style={{marginBottom:20}}>{steps[step].title}</h2>
+          {steps[step].content}
+          <div className="flex" style={{justifyContent:'flex-end',marginTop:24,gap:10}}>
+            {step>0&&<button className="btn btn-ghost" onClick={()=>setStep(s=>s-1)}>← Back</button>}
+            {step<steps.length-1
+              ?<button className="btn btn-primary" onClick={()=>canNext()&&setStep(s=>s+1)} disabled={!canNext()}>Next →</button>
+              :<button className="btn btn-primary" onClick={()=>onComplete({...prefs,dyslexia:prefs.difficulties.includes('Dyslexia')||prefs.difficulties.includes('Both'),adhd:prefs.difficulties.includes('ADHD')||prefs.difficulties.includes('Both')})}>🚀 Start Learning</button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════════
+function DashboardPage({prefs,stats,setPage,setContent}){
+  const [text,setText]=useState('');
+  const fileRef=useRef();
+
+  const handleFile=async(e)=>{
+    const f=e.target.files[0];
+    if(!f)return;
+    if(f.type==='application/pdf'){
+      setText('[PDF uploaded: '+f.name+' — PDF text extraction requires backend. Please paste the content manually for this demo.]');
+    } else if(f.type.startsWith('text/')){
+      const t=await f.text();
+      setText(t);
+    }
+  };
+
+  const handleStudy=()=>{
+    if(text.trim()){
+      setContent(text.trim());
+      setPage('learn');
+    }
+  };
+
+  return(
+    <div className="fade-in">
+      <div className="page-header">
+        <div className="flex-between">
+          <div>
+            <h1>Welcome back, {prefs.name||'Learner'} 👋</h1>
+            <p style={{color:'var(--text2)'}}>Your adaptive learning dashboard</p>
+          </div>
+          <div style={{display:'flex',gap:8}}>
+            <span className="badge badge-purple">{prefs.language}</span>
+            {prefs.dyslexia&&<span className="badge badge-blue">Dyslexia Mode</span>}
+            {prefs.adhd&&<span className="badge badge-amber">ADHD Mode</span>}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid-4" style={{marginBottom:24}}>
+        {[
+          {label:'Sessions',val:stats.sessions,icon:'📚'},
+          {label:'Words Read',val:stats.words.toLocaleString(),icon:'🔤'},
+          {label:'Time Spent',val:stats.minutes+'m',icon:'⏱️'},
+          {label:'Quizzes Done',val:stats.quizzes,icon:'🏆'},
+        ].map(({label,val,icon})=>(
+          <div key={label} className="stat-card">
+            <div style={{fontSize:28}}>{icon}</div>
+            <div className="stat-val">{val}</div>
+            <div className="stat-label">{label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid-2">
+        <div className="card">
+          <h3 style={{marginBottom:16}}>📝 Paste Study Material</h3>
+          <textarea value={text} onChange={e=>setText(e.target.value)} placeholder="Paste your study notes, textbook content, or any educational text here (500+ words)…" style={{minHeight:180}}/>
+          <div style={{display:'flex',gap:8,marginTop:12,flexWrap:'wrap'}}>
+            <button className="btn btn-primary" onClick={handleStudy} disabled={!text.trim()}>🧠 Start Learning</button>
+            <button className="btn btn-secondary" onClick={()=>fileRef.current.click()}>📎 Upload File</button>
+            <input ref={fileRef} type="file" accept=".txt,.pdf,.md" style={{display:'none'}} onChange={handleFile}/>
+          </div>
+        </div>
+
+        <div style={{display:'flex',flexDirection:'column',gap:16}}>
+          <div className="card card-sm">
+            <h3 style={{marginBottom:12}}>⚡ Quick Access</h3>
+            <div style={{display:'flex',flexDirection:'column',gap:8}}>
+              {[
+                {icon:'🤖',label:'AI Assistant',page:'ai'},
+                {icon:'🖼️',label:'Text to Image',page:'image'},
+                {icon:'🎬',label:'Animated Video Script',page:'video'},
+                {icon:'📊',label:'View Slides',page:'slides'},
+              ].map(({icon,label,page})=>(
+                <button key={page} className="btn btn-ghost" style={{justifyContent:'flex-start',width:'100%'}} onClick={()=>setPage(page)}>
+                  <span>{icon}</span> {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="card card-sm">
+            <h3 style={{marginBottom:8}}>📖 Today's Progress</h3>
+            <div style={{marginBottom:8}}>
+              <div className="flex-between" style={{fontSize:13,marginBottom:4}}>
+                <span style={{color:'var(--text2)'}}>Daily goal</span>
+                <span style={{fontWeight:600,color:'var(--primary)'}}>{Math.min(stats.words,500)}/500 words</span>
+              </div>
+              <div className="progress-bar"><div className="progress-fill" style={{width:`${Math.min((stats.words/500)*100,100)}%`}}/></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// LEARNING PAGE
+// ══════════════════════════════════════════════════════════════════
+function LearningPage({content,prefs,apiKey,onStats}){
+  const [mode,setMode]=useState('original');
+  const [simplified,setSimplified]=useState('');
+  const [chunks,setChunks]=useState([]);
+  const [keywords,setKeywords]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+  const [currentChunk,setCurrentChunk]=useState(0);
+  const [adhdMode,setAdhdMode]=useState(prefs.adhd||false);
+  const [speaking,setSpeaking]=useState(false);
+  const [speechRate,setSpeechRate]=useState(1);
+  const [nudge,setNudge]=useState('');
+  const [progress,setProgress]=useState(0);
+  const timerRef=useRef();
+  const startRef=useRef(Date.now());
+
+  const processContent=useCallback(async()=>{
+    if(!apiKey){setError("Please add your Gemini API key in the banner above and click Save Key.");return;}
+    if(!content||content.trim().length<10){setError("No content to process. Go to Dashboard and paste study material.");return;}
+    setLoading(true);setError('');setSimplified('');setKeywords([]);setChunks([]);
+    try{
+      const lang=prefs.language||'English';
+      const snippet=content.slice(0,3000);
+
+      // Step 1: Simplified text
+      const simpPrompt=`Simplify this educational text for a neurodivergent learner. Write in ${lang}. Use very short sentences (max 12 words each). Use simple everyday vocabulary. Do NOT use bullet points. Just write plain paragraphs.
+
+TEXT:
+${snippet}
+
+Write ONLY the simplified version, nothing else:`;
+      const simpRes=await callGemini(apiKey,simpPrompt,1500);
+      setSimplified(simpRes.trim());
+
+      // Step 2: Keywords
+      const kwPrompt=`From this text, extract exactly 6 important keywords or key phrases. Return them as a simple comma-separated list with NO numbering, NO bullets, NO explanation. Just: word1, word2, word3, word4, word5, word6
+
+TEXT: ${snippet.slice(0,1000)}`;
+      const kwRes=await callGemini(apiKey,kwPrompt,200);
+      const kws=kwRes.replace(/[•\-\*\d\.]/g,'').split(',').map(k=>k.trim()).filter(k=>k.length>1&&k.length<40).slice(0,6);
+      setKeywords(kws);
+
+      // Step 3: Chunks
+      const chunkPrompt=`Split this text into exactly 5 short reading chunks for ADHD learners. Each chunk = 1-2 sentences max. Separate each chunk with the pipe character |. No numbering, no labels, just the chunks separated by |.
+
+TEXT: ${snippet.slice(0,1500)}
+
+Output format: chunk1|chunk2|chunk3|chunk4|chunk5`;
+      const chunkRes=await callGemini(apiKey,chunkPrompt,800);
+      const rawChunks=chunkRes.split('|').map(c=>c.trim()).filter(c=>c.length>5);
+      setChunks(rawChunks.length>=2?rawChunks:[simpRes.slice(0,200),simpRes.slice(200,400)||snippet.slice(0,200)]);
+
+      onStats&&onStats(prev=>({...prev,sessions:prev.sessions+1,words:prev.words+content.split(' ').length}));
+    }catch(e){setError("AI Error: "+e.message+" — Check your API key is correct and has quota.");}
+    setLoading(false);
+  },[content,apiKey,prefs.language]);
+
+  useEffect(()=>{if(content&&apiKey)processContent();},[]);
+
+  useEffect(()=>{
+    timerRef.current=setInterval(()=>{
+      const elapsed=Math.floor((Date.now()-startRef.current)/1000);
+      if(elapsed>0&&elapsed%120===0)setNudge("Taking a while on this section? Try a short break or simplify the text! ☕");
+      const p=Math.min(100,Math.floor((currentChunk/(Math.max(chunks.length,1)))*100));
+      setProgress(p);
+    },5000);
+    return()=>clearInterval(timerRef.current);
+  },[currentChunk,chunks.length]);
+
+  const speak=()=>{
+    if('speechSynthesis' in window){
+      const txt=mode==='simplified'?simplified:content;
+      const u=new SpeechSynthesisUtterance(txt);
+      u.rate=speechRate;
+      u.onend=()=>setSpeaking(false);
+      window.speechSynthesis.speak(u);
+      setSpeaking(true);
+    }
+  };
+  const stopSpeak=()=>{window.speechSynthesis.cancel();setSpeaking(false);}
+
+  const highlightText=(text)=>{
+    if(!keywords.length)return text;
+    let t=text;
+    keywords.forEach(kw=>{
+      const re=new RegExp(`\\b(${kw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})\\b`,'gi');
+      t=t.replace(re,'<mark class="highlight-keyword">$1</mark>');
+    });
+    return t;
+  };
+
+  const displayText=mode==='simplified'?(simplified||content):content;
+
+  return(
+    <div className="fade-in">
+      {adhdMode&&chunks.length>0&&(
+        <div className="adhd-focus-overlay">
+          <div className="adhd-focus-content">
+            <div style={{fontSize:13,color:'var(--text3)',marginBottom:16}}>Chunk {currentChunk+1} of {chunks.length}</div>
+            <p>{chunks[currentChunk]}</p>
+            <div style={{display:'flex',gap:12,marginTop:24,justifyContent:'center'}}>
+              {currentChunk>0&&<button className="btn btn-ghost" onClick={()=>setCurrentChunk(c=>c-1)}>← Prev</button>}
+              {currentChunk<chunks.length-1
+                ?<button className="btn btn-primary" onClick={()=>setCurrentChunk(c=>c+1)}>Next →</button>
+                :<button className="btn btn-accent" onClick={()=>setAdhdMode(false)}>✅ Done! Exit Focus</button>
+              }
+              <button className="btn btn-ghost" onClick={()=>setAdhdMode(false)}>✕ Exit</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="page-header">
+        <h1>📖 Learning Mode</h1>
+        <p style={{color:'var(--text2)'}}>Adaptive content for your learning style</p>
+      </div>
+
+      {error&&<div className="nudge-banner" style={{background:'#fee2e2',color:'#dc2626'}}>⚠️ {error}</div>}
+      {nudge&&<div className="nudge-banner">{nudge} <button className="btn btn-ghost btn-sm" onClick={()=>setNudge('')} style={{marginLeft:'auto'}}>Dismiss</button></div>}
+
+      <div className="card" style={{marginBottom:16}}>
+        <div className="flex-between" style={{marginBottom:16,flexWrap:'wrap',gap:8}}>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            <button className={`btn btn-sm ${mode==='original'?'btn-primary':'btn-ghost'}`} onClick={()=>setMode('original')}>Original</button>
+            <button className={`btn btn-sm ${mode==='simplified'?'btn-primary':'btn-ghost'}`} onClick={()=>setMode('simplified')}>Simplified</button>
+            <button className={`btn btn-sm ${mode==='chunks'?'btn-primary':'btn-ghost'}`} onClick={()=>setMode('chunks')}>Chunks</button>
+            <button className="btn btn-sm btn-secondary" onClick={processContent} disabled={loading} title="Re-run AI processing">🔄 Reprocess</button>
+          </div>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            <button className={`btn btn-sm ${adhdMode?'btn-primary':'btn-secondary'}`} onClick={()=>setAdhdMode(m=>!m)}>⚡ Focus Mode</button>
+            {!speaking
+              ?<button className="btn btn-secondary btn-sm" onClick={speak}>🔊 Listen</button>
+              :<button className="btn btn-accent btn-sm" onClick={stopSpeak}>⏹ Stop</button>
+            }
+          </div>
+        </div>
+        <div className="progress-bar" style={{marginBottom:16}}>
+          <div className="progress-fill" style={{width:`${progress}%`}}/>
+        </div>
+
+        {loading
+          ?<div style={{textAlign:'center',padding:32}}><Spinner/><p style={{marginTop:12,color:'var(--text2)'}}>AI is processing your content…</p></div>
+          :(
+            mode==='chunks'
+            ?(
+              <div>
+                {chunks.length>0?chunks.map((chunk,i)=>(
+                  <div key={i} className="chunk-block" style={{opacity:adhdMode&&i!==currentChunk?0.3:1}}>
+                    <div style={{fontSize:12,color:'var(--text3)',marginBottom:4}}>Section {i+1}</div>
+                    <p dangerouslySetInnerHTML={{__html:highlightText(chunk)}}/>
+                  </div>
+                )):<p style={{color:'var(--text2)'}}>Process content to see chunks.</p>}
+              </div>
+            ):(
+              <div style={{lineHeight:'var(--spacing)'}}>
+                <p dangerouslySetInnerHTML={{__html:highlightText(displayText)}}/>
+              </div>
+            )
+          )
+        }
+
+        {speaking&&(
+          <div style={{marginTop:16,padding:12,background:'var(--surface2)',borderRadius:8}}>
+            <div className="flex" style={{gap:12}}>
+              <span style={{fontSize:13,color:'var(--text2)',whiteSpace:'nowrap'}}>Speed: {speechRate.toFixed(1)}x</span>
+              <input type="range" min="0.5" max="2" step="0.1" value={speechRate} onChange={e=>setSpeechRate(Number(e.target.value))} style={{flex:1}}/>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {keywords.length>0&&(
+        <div className="card" style={{marginBottom:16}}>
+          <h3 style={{marginBottom:12}}>🔑 Key Concepts</h3>
+          <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
+            {keywords.map((kw,i)=><span key={i} className="badge badge-purple">{kw}</span>)}
+          </div>
+        </div>
+      )}
+
+      <div className="card">
+        <div className="flex-between" style={{marginBottom:8}}>
+          <h3>🎙️ Audio Controls</h3>
+        </div>
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+          <span style={{fontSize:13,color:'var(--text2)'}}>Speech Rate:</span>
+          <input type="range" min="0.5" max="2" step="0.1" value={speechRate} onChange={e=>setSpeechRate(Number(e.target.value))} style={{width:140}}/>
+          <span style={{fontSize:13,fontWeight:600,color:'var(--primary)'}}>{speechRate.toFixed(1)}x</span>
+          <button className="btn btn-secondary btn-sm" onClick={speak}>🔊 Play</button>
+          <button className="btn btn-ghost btn-sm" onClick={stopSpeak}>⏹ Stop</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SLIDES PAGE
+// ══════════════════════════════════════════════════════════════════
+function SlidesPage({content,apiKey,prefs}){
+  const [slides,setSlides]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+
+  const generate=async()=>{
+    if(!apiKey){setError("Add your Gemini API key in the banner above.");return;}
+    if(!content){setError("Go to Dashboard and paste study material first.");return;}
+    setLoading(true);setError('');
+    try{
+      const lang=prefs.language||'English';
+      const prompt=`Create 6 educational summary slides in ${lang} for this content. Use this EXACT format:
+SLIDE1_ICON: 🧠
+SLIDE1_TITLE: Short Title Here
+SLIDE1_POINT: One key point in simple words here.
+SLIDE2_ICON: 📚
+SLIDE2_TITLE: Another Title
+SLIDE2_POINT: Another key point here.
+[continue for SLIDE3 through SLIDE6]
+
+Content:
+${content.slice(0,2000)}`;
+      const res=await callGemini(apiKey,prompt,1000);
+      const slides=[];
+      for(let i=1;i<=6;i++){
+        const iconMatch=res.match(new RegExp(`SLIDE${i}_ICON:\s*(.+)`));
+        const titleMatch=res.match(new RegExp(`SLIDE${i}_TITLE:\s*(.+)`));
+        const pointMatch=res.match(new RegExp(`SLIDE${i}_POINT:\s*(.+)`));
+        if(titleMatch){
+          slides.push({
+            icon:(iconMatch?.[1]||ICONS[i-1]).trim(),
+            title:(titleMatch?.[1]||'Slide '+i).trim(),
+            point:(pointMatch?.[1]||'Key concept').trim(),
+          });
+        }
+      }
+      if(slides.length===0){
+        try{const p=safeParseJSON(res);if(Array.isArray(p)&&p.length>0){setSlides(p);setCurrent(0);setLoading(false);return;}}catch(_){}
+        throw new Error("Could not parse slides. Please try again.");
+      }
+      setSlides(slides);setCurrent(0);
+    }catch(e){setError("Error: "+e.message);}
+    setLoading(false);
+  };
+
+  useEffect(()=>{if(content)generate();},[content]);
+
+  const colors=[
+    ['#6c63ff','#4a42d6'],['#ff6b9d','#e55585'],['#06d6a0','#04a87e'],
+    ['#ffd166','#e5ba55'],['#118ab2','#0d6b88'],['#ef476f','#c2325a']
+  ];
+
+  return(
+    <div className="fade-in">
+      <div className="page-header flex-between">
+        <div><h1>📊 Learning Slides</h1><p style={{color:'var(--text2)'}}>Visual summaries for quick memorisation</p></div>
+        <button className="btn btn-primary" onClick={generate} disabled={loading}>{loading?<Spinner/>:'🔄 Regenerate'}</button>
+      </div>
+      {error&&<div className="nudge-banner" style={{background:'#fee2e2',color:'#dc2626'}}>⚠️ {error}</div>}
+      {!content&&<div className="card" style={{textAlign:'center',padding:40}}>
+        <p style={{color:'var(--text2)'}}>📚 Go to Dashboard and add study material first, then come back to generate slides.</p>
+      </div>}
+      {loading&&<div style={{textAlign:'center',padding:60}}><Spinner/><p style={{marginTop:12,color:'var(--text2)'}}>Generating slides with AI…</p></div>}
+      {slides.length>0&&(
+        <>
+          <div style={{position:'relative',marginBottom:24}}>
+            <div className="slide-card" style={{background:`linear-gradient(135deg,${colors[current%colors.length][0]},${colors[current%colors.length][1]})`}}>
+              <div className="slide-icon">{slides[current].icon||ICONS[current%ICONS.length]}</div>
+              <div style={{fontSize:14,opacity:0.7,marginBottom:8}}>Slide {current+1} of {slides.length}</div>
+              <h2 style={{color:'#fff',fontSize:24,marginBottom:16}}>{slides[current].title}</h2>
+              <div className="slide-text">{slides[current].point}</div>
+            </div>
+            <div style={{display:'flex',justifyContent:'center',gap:12,marginTop:20}}>
+              <button className="btn btn-ghost" onClick={()=>setCurrent(c=>Math.max(0,c-1))} disabled={current===0}>← Prev</button>
+              <span style={{padding:'10px 16px',fontSize:14,color:'var(--text2)'}}>{current+1}/{slides.length}</span>
+              <button className="btn btn-primary" onClick={()=>setCurrent(c=>Math.min(slides.length-1,c+1))} disabled={current===slides.length-1}>Next →</button>
+            </div>
+          </div>
+          <div className="grid-3" style={{gap:12}}>
+            {slides.map((s,i)=>(
+              <div key={i} onClick={()=>setCurrent(i)} style={{cursor:'pointer',padding:16,borderRadius:12,border:`2px solid ${i===current?colors[i%colors.length][0]:'var(--border)'}`,background:i===current?`${colors[i%colors.length][0]}11`:'var(--surface)',transition:'all 0.15s'}}>
+                <div style={{fontSize:24,marginBottom:6}}>{s.icon||ICONS[i%ICONS.length]}</div>
+                <div style={{fontWeight:600,fontSize:13,marginBottom:4}}>{s.title}</div>
+                <div style={{fontSize:12,color:'var(--text2)'}}>{s.point}</div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// AI ASSISTANT
+// ══════════════════════════════════════════════════════════════════
+function AIAssistantPage({apiKey,content,prefs}){
+  const [messages,setMessages]=useState([{role:'ai',text:`Hi ${prefs.name||'there'}! 👋 I'm your AI learning assistant. Ask me anything about your study material, or ask me to explain any concept simply!`}]);
+  const [input,setInput]=useState('');
+  const [loading,setLoading]=useState(false);
+  const bottomRef=useRef();
+
+  const send=async()=>{
+    if(!input.trim()||loading)return;
+    const userMsg=input.trim();setInput('');
+    setMessages(m=>[...m,{role:'user',text:userMsg}]);
+    setLoading(true);
+    try{
+      if(!apiKey)throw new Error("Please add your Gemini API key in the banner above.");
+      const lang=prefs.language||'English';
+      const ctx=content?`Here is the student's study material for context:
+${content.slice(0,1000)}
+
+`:'';
+      const prompt=`${ctx}You are NeuroAdapt AI — a warm, friendly tutor for neurodivergent learners. Always respond in ${lang}. Use very short sentences. Use bullet points. Add encouraging emojis. Keep answers under 120 words. Be clear and simple.
+
+Student question: ${userMsg}`;
+      const res=await callGemini(apiKey,prompt,600);
+      setMessages(m=>[...m,{role:'ai',text:res||"I didn't get a response. Please try again."}]);
+    }catch(e){setMessages(m=>[...m,{role:'ai',text:"❌ "+e.message}]);}
+    setLoading(false);
+    setTimeout(()=>bottomRef.current?.scrollIntoView({behavior:'smooth'}),100);
+  };
+
+  const suggestions=["Explain this simply","What are the key points?","Give me a quick summary","Test me with a question","What does this mean?"];
+
+  return(
+    <div className="fade-in">
+      <div className="page-header"><h1>🤖 AI Assistant</h1><p style={{color:'var(--text2)'}}>Ask questions, get simplified explanations</p></div>
+      <div className="card" style={{display:'flex',flexDirection:'column',height:480}}>
+        <div style={{flex:1,overflowY:'auto',padding:8,marginBottom:12}}>
+          {messages.map((m,i)=>(
+            <div key={i} style={{display:'flex',justifyContent:m.role==='user'?'flex-end':'flex-start',marginBottom:12}}>
+              {m.role==='ai'&&<div style={{width:32,height:32,borderRadius:'50%',background:'var(--primary)',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,marginRight:8,flexShrink:0}}>🤖</div>}
+              <div className={`chat-bubble ${m.role==='user'?'chat-user':'chat-ai'}`} style={{whiteSpace:'pre-line'}}>{m.text}</div>
+            </div>
+          ))}
+          {loading&&<div style={{display:'flex',gap:8,padding:'8px 0'}}><div style={{width:32,height:32,borderRadius:'50%',background:'var(--primary)',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center'}}>🤖</div><div className="chat-ai chat-bubble"><Spinner/> Thinking…</div></div>}
+          <div ref={bottomRef}/>
+        </div>
+        <div style={{borderTop:'1px solid var(--border)',paddingTop:12}}>
+          <div style={{display:'flex',gap:8,marginBottom:8,flexWrap:'wrap'}}>
+            {suggestions.map(s=><button key={s} className="btn btn-secondary btn-sm" onClick={()=>setInput(s)}>{s}</button>)}
+          </div>
+          <div style={{display:'flex',gap:8}}>
+            <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder="Ask anything about your study material…"/>
+            <button className="btn btn-primary" onClick={send} disabled={loading||!input.trim()}>Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// QUIZ PAGE
+// ══════════════════════════════════════════════════════════════════
+function QuizPage({content,apiKey,prefs,onStats}){
+  const [questions,setQuestions]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [selected,setSelected]=useState(null);
+  const [score,setScore]=useState(0);
+  const [done,setDone]=useState(false);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+
+  const generate=async()=>{
+    if(!apiKey){setError("Add your Gemini API key in the banner above.");return;}
+    if(!content){setError("Go to Dashboard and paste study material first.");return;}
+    setLoading(true);setError('');setQuestions([]);setCurrent(0);setSelected(null);setScore(0);setDone(false);
+    try{
+      const lang=prefs.language||'English';
+      const prompt=`Create 5 multiple-choice quiz questions in ${lang} from this content. Use this EXACT format:
+Q1: What is the question here?
+Q1A: First option
+Q1B: Second option
+Q1C: Third option
+Q1D: Fourth option
+Q1ANS: A
+Q2: Another question?
+Q2A: Option one
+Q2B: Option two
+Q2C: Option three
+Q2D: Option four
+Q2ANS: B
+[continue for Q3, Q4, Q5]
+
+Content:
+${content.slice(0,2000)}`;
+      const res=await callGemini(apiKey,prompt,1200);
+      const questions=[];
+      for(let i=1;i<=5;i++){
+        const qMatch=res.match(new RegExp(`Q${i}:\s*(.+)`));
+        const aMatch=res.match(new RegExp(`Q${i}A:\s*(.+)`));
+        const bMatch=res.match(new RegExp(`Q${i}B:\s*(.+)`));
+        const cMatch=res.match(new RegExp(`Q${i}C:\s*(.+)`));
+        const dMatch=res.match(new RegExp(`Q${i}D:\s*(.+)`));
+        const ansMatch=res.match(new RegExp(`Q${i}ANS:\s*([ABCD])`));
+        if(qMatch&&aMatch){
+          const ansMap={A:0,B:1,C:2,D:3};
+          questions.push({
+            question:qMatch[1].trim(),
+            options:[aMatch[1].trim(),bMatch?.[1]?.trim()||'Option B',cMatch?.[1]?.trim()||'Option C',dMatch?.[1]?.trim()||'Option D'],
+            answer:ansMap[ansMatch?.[1]||'A']||0,
+          });
+        }
+      }
+      if(questions.length===0){
+        try{const p=safeParseJSON(res);if(Array.isArray(p)&&p.length>0){setQuestions(p);setLoading(false);return;}}catch(_){}
+        throw new Error("Could not parse questions. Please try again.");
+      }
+      setQuestions(questions);
+    }catch(e){setError("Error: "+e.message);}
+    setLoading(false);
+  };
+
+  useEffect(()=>{if(content)generate();},[content]);
+
+  const pick=(i)=>{
+    if(selected!==null)return;
+    setSelected(i);
+    if(i===questions[current].answer)setScore(s=>s+1);
+  };
+
+  const next=()=>{
+    if(current<questions.length-1){setCurrent(c=>c+1);setSelected(null);}
+    else{setDone(true);onStats&&onStats(p=>({...p,quizzes:p.quizzes+1}));}
+  };
+
+  const q=questions[current];
+
+  return(
+    <div className="fade-in">
+      <div className="page-header flex-between">
+        <div><h1>🧩 Quiz Time</h1><p style={{color:'var(--text2)'}}>Test your understanding</p></div>
+        <button className="btn btn-primary" onClick={generate} disabled={loading}>{loading?<Spinner/>:'🔄 New Quiz'}</button>
+      </div>
+      {error&&<div className="nudge-banner" style={{background:'#fee2e2',color:'#dc2626'}}>⚠️ {error}</div>}
+      {!content&&<div className="card" style={{textAlign:'center',padding:40}}><p style={{color:'var(--text2)'}}>📚 Add study material on the Dashboard first.</p></div>}
+      {loading&&<div style={{textAlign:'center',padding:60}}><Spinner/><p style={{marginTop:12,color:'var(--text2)'}}>Generating questions…</p></div>}
+      {done&&(
+        <div className="card" style={{textAlign:'center',padding:40}} className="fade-in">
+          <div style={{fontSize:64}}>{score>=4?'🏆':score>=2?'😊':'💪'}</div>
+          <h2 style={{marginTop:16}}>Quiz Complete!</h2>
+          <div style={{fontSize:32,fontWeight:700,color:'var(--primary)',margin:'16px 0'}}>{score}/{questions.length}</div>
+          <p style={{color:'var(--text2)',marginBottom:24}}>{score===questions.length?"Perfect score! Amazing work!":score>=3?"Great job! Keep it up!":"Keep practising — you're improving!"}</p>
+          <button className="btn btn-primary" onClick={generate}>🔄 Try Again</button>
+        </div>
+      )}
+      {!done&&q&&(
+        <div className="card fade-in">
+          <div className="flex-between" style={{marginBottom:16}}>
+            <span className="badge badge-purple">Question {current+1}/{questions.length}</span>
+            <span className="badge badge-green">Score: {score}</span>
+          </div>
+          <div className="progress-bar" style={{marginBottom:24}}>
+            <div className="progress-fill" style={{width:`${(current/questions.length)*100}%`}}/>
+          </div>
+          <h3 style={{marginBottom:20,fontSize:18,lineHeight:1.5}}>{q.question}</h3>
+          <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
+            {q.options.map((opt,i)=>(
+              <div key={i} className={`quiz-option${selected===i?' selected':''}${selected!==null&&i===q.answer?' correct':''}${selected===i&&i!==q.answer?' wrong':''}`} onClick={()=>pick(i)}>
+                {opt}
+              </div>
+            ))}
+          </div>
+          {selected!==null&&(
+            <div style={{display:'flex',justifyContent:'flex-end'}}>
+              <button className="btn btn-primary" onClick={next}>{current<questions.length-1?'Next →':'Finish 🏁'}</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// TEXT TO IMAGE PAGE
+// ══════════════════════════════════════════════════════════════════
+function ImagePage({content,apiKey,prefs}){
+  const [prompt,setPrompt]=useState('');
+  const [imagePrompt,setImagePrompt]=useState('');
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+  const [description,setDescription]=useState('');
+
+  useEffect(()=>{
+    if(content){
+      const words=content.split(' ').slice(0,30).join(' ');
+      setPrompt(words+'…');
+    }
+  },[content]);
+
+  const generatePrompt=async()=>{
+    if(!apiKey){setError("Add your Gemini API key in the banner above.");return;}
+    if(!prompt.trim()){setError("Enter a concept or text first.");return;}
+    setLoading(true);setError('');setDescription('');setImagePrompt('');
+    try{
+      const lang=prefs.language||'English';
+      const res=await callGemini(apiKey,`You are an educational visual designer. For the concept below, write two things in ${lang}.
+Return ONLY raw JSON (no markdown, no code fences): {"description":"...","imagePrompt":"..."}
+- description: A clear 2-3 sentence explanation of what an educational image of this would show.
+- imagePrompt: A detailed DALL-E image generation prompt (max 60 words) describing a colourful, labelled, educational infographic.
+
+Concept: ${prompt}
+
+Return only the JSON object:`,600);
+      const parsed=safeParseJSON(res);
+      setDescription(parsed.description||'');
+      setImagePrompt(parsed.imagePrompt||'');
+    }catch(e){setError("Error: "+e.message);}
+    setLoading(false);
+  };
+
+  return(
+    <div className="fade-in">
+      <div className="page-header"><h1>🖼️ Text to Image</h1><p style={{color:'var(--text2)'}}>Visualise concepts for better understanding</p></div>
+      {error&&<div className="nudge-banner" style={{background:'#fee2e2',color:'#dc2626'}}>⚠️ {error}</div>}
+      <div className="card" style={{marginBottom:16}}>
+        <h3 style={{marginBottom:12}}>Enter a concept or topic to visualise</h3>
+        <textarea value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="E.g. The water cycle, photosynthesis, the French Revolution…" style={{minHeight:80}}/>
+        <button className="btn btn-primary" style={{marginTop:12}} onClick={generatePrompt} disabled={loading}>{loading?<Spinner/>:'🎨 Generate Visual Description'}</button>
+      </div>
+      {(description||imagePrompt)&&(
+        <div className="fade-in">
+          <div className="card" style={{marginBottom:16}}>
+            <h3 style={{marginBottom:12}}>📝 Visual Description</h3>
+            <p style={{color:'var(--text2)',lineHeight:1.8}}>{description}</p>
+          </div>
+          <div className="card">
+            <h3 style={{marginBottom:12}}>🎨 Image Prompt (use with DALL-E or Stable Diffusion)</h3>
+            <div style={{padding:16,background:'var(--surface2)',borderRadius:8,border:'1px solid var(--border)',fontFamily:'monospace',fontSize:14,lineHeight:1.7}}>{imagePrompt}</div>
+            <div style={{marginTop:12,display:'flex',gap:8}}>
+              <button className="btn btn-secondary btn-sm" onClick={()=>navigator.clipboard.writeText(imagePrompt)}>📋 Copy Prompt</button>
+              <a href={`https://labs.openai.com/`} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">Open DALL-E →</a>
+            </div>
+            <div className="img-result" style={{marginTop:16}}>
+              <div style={{fontSize:64,marginBottom:12}}>🖼️</div>
+              <p style={{color:'var(--text2)',fontSize:13}}>Copy the image prompt above and paste it into DALL-E, Midjourney, or Stable Diffusion to generate the image. Gemini's image generation requires Google Cloud setup, so we provide the optimised prompt for you.</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ANIMATED VIDEO PAGE
+// ══════════════════════════════════════════════════════════════════
+function VideoPage({content,apiKey,prefs}){
+  const [script,setScript]=useState(null);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+  const [playing,setPlaying]=useState(false);
+  const [frame,setFrame]=useState(0);
+  const timerRef=useRef();
+
+  const generate=async()=>{
+    if(!apiKey){setError("Add your Gemini API key in the banner above.");return;}
+    if(!content){setError("Go to Dashboard and paste study material first.");return;}
+    setLoading(true);setError('');setScript(null);setFrame(0);
+    try{
+      const lang=prefs.language||'English';
+      // Ask for simple pipe-delimited plain text — avoid JSON truncation issues
+      const prompt=`Create a 5-scene video script in ${lang} for this content. Use this EXACT format for each scene (no extra text):
+SCENE1_EMOJI: 🧠
+SCENE1_TITLE: Short Title Here
+SCENE1_NARRATION: One or two sentences of narration here.
+SCENE1_ANIMATION: Brief animation description.
+SCENE2_EMOJI: 📚
+SCENE2_TITLE: Another Title
+SCENE2_NARRATION: More narration here.
+SCENE2_ANIMATION: Another animation.
+[continue for SCENE3, SCENE4, SCENE5]
+
+Content:
+${content.slice(0,1800)}`;
+      const res=await callGemini(apiKey,prompt,1200);
+      // Parse the structured text format
+      const scenes=[];
+      for(let i=1;i<=5;i++){
+        const emojiMatch=res.match(new RegExp(`SCENE${i}_EMOJI:\s*(.+)`));
+        const titleMatch=res.match(new RegExp(`SCENE${i}_TITLE:\s*(.+)`));
+        const narrMatch=res.match(new RegExp(`SCENE${i}_NARRATION:\s*(.+)`));
+        const animMatch=res.match(new RegExp(`SCENE${i}_ANIMATION:\s*(.+)`));
+        if(titleMatch){
+          scenes.push({
+            emoji:(emojiMatch?.[1]||'📖').trim(),
+            title:(titleMatch?.[1]||'Scene '+i).trim(),
+            narration:(narrMatch?.[1]||'Learning content').trim(),
+            animation:(animMatch?.[1]||'Smooth transition').trim(),
+          });
+        }
+      }
+      // Fallback: if structured parsing failed, try JSON
+      if(scenes.length===0){
+        try{
+          const parsed=safeParseJSON(res);
+          if(Array.isArray(parsed)&&parsed.length>0){setScript(parsed);setLoading(false);return;}
+        }catch(_){}
+        throw new Error("Could not parse video script. Please try again.");
+      }
+      setScript(scenes);
+    }catch(e){setError("Error: "+e.message);}
+    setLoading(false);
+  };
+
+  useEffect(()=>{if(content)generate();},[content]);
+
+  const play=()=>{
+    setPlaying(true);setFrame(0);
+    timerRef.current=setInterval(()=>{
+      setFrame(f=>{
+        if(f>=((script?.length||5)-1)){clearInterval(timerRef.current);setPlaying(false);return f;}
+        return f+1;
+      });
+    },3000);
+  };
+  useEffect(()=>()=>clearInterval(timerRef.current),[]);
+
+  const colors=['#6c63ff','#ff6b9d','#06d6a0','#ffd166','#118ab2'];
+
+  return(
+    <div className="fade-in">
+      <div className="page-header flex-between">
+        <div><h1>🎬 Animated Video Script</h1><p style={{color:'var(--text2)'}}>Auto-generated video learning experience</p></div>
+        <button className="btn btn-primary" onClick={generate} disabled={loading}>{loading?<Spinner/>:'🔄 Regenerate'}</button>
+      </div>
+      {error&&<div className="nudge-banner" style={{background:'#fee2e2',color:'#dc2626'}}>⚠️ {error}</div>}
+      {!content&&<div className="card" style={{textAlign:'center',padding:40}}><p style={{color:'var(--text2)'}}>📚 Add study material on the Dashboard first.</p></div>}
+      {loading&&<div style={{textAlign:'center',padding:60}}><Spinner/><p style={{marginTop:12,color:'var(--text2)'}}>Generating video script…</p></div>}
+      {script&&(
+        <>
+          <div className="video-frame" style={{marginBottom:24}}>
+            <div style={{fontSize:80,marginBottom:12,animation:playing?'none':'pulse 2s infinite'}}>{script[frame].emoji}</div>
+            <div style={{fontSize:14,color:'rgba(255,255,255,0.6)',marginBottom:8}}>Scene {frame+1} of {script.length}</div>
+            <h2 style={{color:'#fff',fontSize:22,marginBottom:12}}>{script[frame].title}</h2>
+            <p style={{color:'rgba(255,255,255,0.85)',fontSize:16,maxWidth:400,lineHeight:1.7}}>{script[frame].narration}</p>
+            <div style={{marginTop:8,fontSize:12,color:'rgba(255,255,255,0.5)',fontStyle:'italic'}}>Animation: {script[frame].animation}</div>
+          </div>
+          <div style={{display:'flex',justifyContent:'center',gap:8,marginBottom:24,flexWrap:'wrap'}}>
+            <button className="btn btn-ghost" onClick={()=>setFrame(f=>Math.max(0,f-1))} disabled={playing}>⏮</button>
+            {playing
+              ?<button className="btn btn-accent" onClick={()=>{clearInterval(timerRef.current);setPlaying(false);}}>⏸ Pause</button>
+              :<button className="btn btn-primary" onClick={play}>▶ Play All</button>
+            }
+            <button className="btn btn-ghost" onClick={()=>setFrame(f=>Math.min(script.length-1,f+1))} disabled={playing}>⏭</button>
+          </div>
+          <div className="grid-3" style={{gap:12}}>
+            {script.map((s,i)=>(
+              <div key={i} onClick={()=>!playing&&setFrame(i)} style={{cursor:'pointer',padding:16,borderRadius:12,background:i===frame?colors[i%colors.length]+'22':'var(--surface)',border:`2px solid ${i===frame?colors[i%colors.length]:'var(--border)'}`,transition:'all 0.15s'}}>
+                <div style={{fontSize:28,marginBottom:6}}>{s.emoji}</div>
+                <div style={{fontWeight:600,fontSize:13,marginBottom:4}}>{s.title}</div>
+                <div style={{fontSize:12,color:'var(--text3)',fontStyle:'italic'}}>{s.animation}</div>
+              </div>
+            ))}
+          </div>
+          <div className="card" style={{marginTop:16}}>
+            <h3 style={{marginBottom:12}}>📄 Full Script</h3>
+            {script.map((s,i)=>(
+              <div key={i} style={{padding:'12px 0',borderBottom:i<script.length-1?'1px solid var(--border)':'none'}}>
+                <div style={{fontWeight:600,marginBottom:4}}>{s.emoji} Scene {i+1}: {s.title}</div>
+                <div style={{color:'var(--text2)',fontSize:14,marginBottom:4}}>{s.narration}</div>
+                <div style={{color:'var(--text3)',fontSize:12,fontStyle:'italic'}}>🎬 {s.animation}</div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MULTI-LANGUAGE PAGE
+// ══════════════════════════════════════════════════════════════════
+function LanguagePage({content,apiKey,prefs,onPrefsChange}){
+  const [targetLang,setTargetLang]=useState(prefs.language||'English');
+  const [translated,setTranslated]=useState('');
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+
+  const translate=async()=>{
+    if(!apiKey){setError("Add your Gemini API key in the banner above.");return;}
+    if(!content){setError("Go to Dashboard and paste study material first.");return;}
+    setLoading(true);setError('');setTranslated('');
+    try{
+      const prompt=`Translate the following educational text into ${targetLang}. Then simplify it for neurodivergent learners:
+- Use short sentences (max 12 words each)
+- Use simple, everyday vocabulary  
+- Keep all important facts and concepts
+- Write in plain paragraphs (no bullet points)
+
+Text to translate:
+${content.slice(0,2500)}
+
+Write ONLY the translated and simplified text in ${targetLang}:`;
+      const res=await callGemini(apiKey,prompt,1800);
+      setTranslated(res.trim());
+    }catch(e){setError("Error: "+e.message);}
+    setLoading(false);
+  };
+
+  return(
+    <div className="fade-in">
+      <div className="page-header"><h1>🌍 Multi-Language</h1><p style={{color:'var(--text2)'}}>Learn in your preferred language</p></div>
+      {error&&<div className="nudge-banner" style={{background:'#fee2e2',color:'#dc2626'}}>⚠️ {error}</div>}
+      <div className="card" style={{marginBottom:16}}>
+        <h3 style={{marginBottom:12}}>Select Target Language</h3>
+        <div className="lang-grid">
+          {LANGUAGES.map(l=>(
+            <button key={l} className={`lang-btn ${targetLang===l?'active':''}`} onClick={()=>setTargetLang(l)}>{l}</button>
+          ))}
+        </div>
+        <div style={{display:'flex',gap:8,marginTop:16}}>
+          <button className="btn btn-primary" onClick={translate} disabled={loading}>{loading?<Spinner/>:`🌍 Translate to ${targetLang}`}</button>
+          <button className="btn btn-secondary" onClick={()=>onPrefsChange({...prefs,language:targetLang})}>Set as Default</button>
+        </div>
+      </div>
+      {translated&&(
+        <div className="card fade-in">
+          <div className="flex-between" style={{marginBottom:16}}>
+            <h3>{targetLang} Translation</h3>
+            <span className="badge badge-green">✓ Simplified</span>
+          </div>
+          <div style={{lineHeight:2}}>{translated}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// FOCUS TIMER (POMODORO)
+// ══════════════════════════════════════════════════════════════════
+
+// ══════════════════════════════════════════════════════════════════
+// EYE MOVEMENT & FOCUS TRACKER
+// Uses mouse/pointer as proxy for gaze (WebGazer.js-style heuristics)
+// + detects tab switches, fast scrolling, idle staring
+// ══════════════════════════════════════════════════════════════════
+
+function useEyeTracker(enabled){
+  const [gaze,setGaze]=useState({x:50,y:50});
+  const [events,setEvents]=useState([]);
+  const [focusScore,setFocusScore]=useState(100);
+  const [alerts,setAlerts]=useState([]);
+  const [heatPoints,setHeatPoints]=useState([]);
+  const [stats,setStats]=useState({tabSwitches:0,fastScrolls:0,idleTime:0,totalTime:0,blinks:0});
+  const lastScroll=useRef(0);
+  const lastMove=useRef(Date.now());
+  const idleRef=useRef(null);
+  const scoreRef=useRef(100);
+  const startRef=useRef(Date.now());
+  const alertTimeout=useRef(null);
+
+  const addAlert=(msg,type='warn')=>{
+    setAlerts(a=>[{msg,type,id:Date.now()},...a.slice(0,4)]);
+    clearTimeout(alertTimeout.current);
+    alertTimeout.current=setTimeout(()=>setAlerts(a=>a.slice(1)),5000);
+  };
+
+  const addEvent=(text,icon='👁')=>{
+    setEvents(e=>[{text,icon,time:new Date().toLocaleTimeString()},...e.slice(0,29)]);
+  };
+
+  const nudgeScore=(delta)=>{
+    scoreRef.current=Math.max(0,Math.min(100,scoreRef.current+delta));
+    setFocusScore(Math.round(scoreRef.current));
+  };
+
+  useEffect(()=>{
+    if(!enabled)return;
+    // Mouse move = proxy for gaze direction
+    const onMove=e=>{
+      const x=Math.round((e.clientX/window.innerWidth)*100);
+      const y=Math.round((e.clientY/window.innerHeight)*100);
+      setGaze({x,y});
+      // Add heat point every 2s
+      setHeatPoints(h=>{
+        const now=Date.now();
+        if(h.length===0||now-h[h.length-1].t>2000){
+          return[...h.slice(-40),{x,y,t:now}];
+        }
+        return h;
+      });
+      lastMove.current=Date.now();
+      clearTimeout(idleRef.current);
+      idleRef.current=setTimeout(()=>{
+        addAlert("👀 You haven't moved your eyes in a while. Still focused?","warn");
+        addEvent("Idle gaze detected — possible distraction","😶");
+        nudgeScore(-8);
+        setStats(s=>({...s,idleTime:s.idleTime+30}));
+      },30000);
+    };
+
+    // Fast scroll detection
+    const onScroll=()=>{
+      const now=Date.now();
+      const delta=Math.abs(window.scrollY-lastScroll.current);
+      const dt=(now-lastMove.current)||1;
+      if(delta>400&&dt<600){
+        addAlert("⚡ Fast scrolling detected — are you skipping content?","warn");
+        addEvent("Fast scroll detected","⚡");
+        nudgeScore(-5);
+        setStats(s=>({...s,fastScrolls:s.fastScrolls+1}));
+      }
+      lastScroll.current=window.scrollY;
+    };
+
+    // Tab visibility (tab switch detection)
+    const onVisibility=()=>{
+      if(document.hidden){
+        addAlert("🔄 Tab switch detected — try to stay focused!","danger");
+        addEvent("Left the tab","🔄");
+        nudgeScore(-12);
+        setStats(s=>({...s,tabSwitches:s.tabSwitches+1}));
+      } else {
+        addEvent("Returned to tab","✅");
+        nudgeScore(+3);
+      }
+    };
+
+    // Window blur (clicking away)
+    const onBlur=()=>{
+      addAlert("🪟 Window lost focus — stay on track!","warn");
+      addEvent("Window blurred","🪟");
+      nudgeScore(-6);
+    };
+    const onFocus=()=>{
+      addEvent("Window regained focus","✅");
+      nudgeScore(+2);
+    };
+
+    // Periodic score recovery + total time
+    const tick=setInterval(()=>{
+      nudgeScore(+1);
+      setStats(s=>({...s,totalTime:Math.floor((Date.now()-startRef.current)/1000)}));
+    },8000);
+
+    window.addEventListener('mousemove',onMove);
+    window.addEventListener('scroll',onScroll,{passive:true});
+    document.addEventListener('visibilitychange',onVisibility);
+    window.addEventListener('blur',onBlur);
+    window.addEventListener('focus',onFocus);
+    return()=>{
+      window.removeEventListener('mousemove',onMove);
+      window.removeEventListener('scroll',onScroll);
+      document.removeEventListener('visibilitychange',onVisibility);
+      window.removeEventListener('blur',onBlur);
+      window.removeEventListener('focus',onFocus);
+      clearInterval(tick);
+      clearTimeout(idleRef.current);
+    };
+  },[enabled]);
+
+  return{gaze,focusScore,events,alerts,heatPoints,stats};
+}
+
+// Floating eye tracker widget (always visible when tracking is on)
+function EyeTrackerWidget({tracker,onOpenPage}){
+  const [minimised,setMinimised]=useState(false);
+  const {gaze,focusScore,alerts}=tracker;
+
+  const scoreColor=focusScore>=70?'#06d6a0':focusScore>=40?'#ffd166':'#ff6b9d';
+  const latest=alerts[0];
+
+  return(
+    <>
+      {latest&&(
+        <div className="alert-banner" style={{borderColor:latest.type==='danger'?'#ff6b9d':'#ffd166'}}>
+          <span style={{fontSize:20}}>{latest.type==='danger'?'🚨':'⚠️'}</span>
+          <span>{latest.msg}</span>
+        </div>
+      )}
+      <div className={`eye-tracker-panel${minimised?' minimised':''}`} onClick={minimised?()=>setMinimised(false):undefined}>
+        {minimised
+          ?<span title="Expand eye tracker">👁</span>
+          :(
+            <>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10}}>
+                <div style={{display:'flex',alignItems:'center',gap:6,fontWeight:700,fontSize:13}}>
+                  <span className="eye-dot"/>
+                  <span>Eye Tracker</span>
+                </div>
+                <div style={{display:'flex',gap:6}}>
+                  <button className="btn btn-secondary btn-sm" style={{padding:'3px 10px',fontSize:12}} onClick={onOpenPage}>Details</button>
+                  <button className="btn btn-ghost btn-sm" style={{padding:'3px 8px',fontSize:12}} onClick={()=>setMinimised(true)}>—</button>
+                </div>
+              </div>
+              <div className="gaze-box">
+                <div className="gaze-cursor" style={{left:`${gaze.x}%`,top:`${gaze.y}%`}}/>
+                <div style={{position:'absolute',bottom:4,right:6,fontSize:10,color:'var(--text3)'}}>Gaze position</div>
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:10}}>
+                <svg className="focus-score-ring" viewBox="0 0 64 64">
+                  <circle cx="32" cy="32" r="26" fill="none" stroke="var(--border)" strokeWidth="6"/>
+                  <circle cx="32" cy="32" r="26" fill="none" stroke={scoreColor} strokeWidth="6"
+                    strokeDasharray={2*Math.PI*26} strokeDashoffset={2*Math.PI*26*(1-focusScore/100)}
+                    strokeLinecap="round" transform="rotate(-90 32 32)" style={{transition:'stroke-dashoffset 0.8s'}}/>
+                  <text x="32" y="37" textAnchor="middle" fontSize="13" fontWeight="700" fill={scoreColor}>{focusScore}</text>
+                </svg>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:12,fontWeight:600,color:'var(--text)'}}>Focus Score</div>
+                  <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>
+                    {focusScore>=80?'Great focus! 🌟':focusScore>=60?'Doing well 👍':focusScore>=40?'Stay focused ⚠️':'Need a break? 😴'}
+                  </div>
+                </div>
+              </div>
+            </>
+          )
+        }
+      </div>
+    </>
+  );
+}
+
+// Full Eye Tracking Analytics Page
+function EyeTrackingPage({tracker}){
+  const {gaze,focusScore,events,heatPoints,stats}=tracker;
+  const scoreColor=focusScore>=70?'#06d6a0':focusScore>=40?'#ffd166':'#ff6b9d';
+  const fmt=s=>{const m=Math.floor(s/60),sec=s%60;return`${m}m ${sec}s`;};
+
+  return(
+    <div className="fade-in eye-page-full">
+      <div className="page-header">
+        <h1>👁 Eye Movement & Focus Tracker</h1>
+        <p style={{color:'var(--text2)'}}>Real-time attention analytics — tab switches, fast scrolling, idle gaze detection</p>
+      </div>
+
+      <div className="grid-4" style={{marginBottom:24}}>
+        {[
+          {label:'Focus Score',val:focusScore+'%',color:scoreColor,icon:'🎯'},
+          {label:'Tab Switches',val:stats.tabSwitches,color:'#ff6b9d',icon:'🔄'},
+          {label:'Fast Scrolls',val:stats.fastScrolls,color:'#ffd166',icon:'⚡'},
+          {label:'Session Time',val:fmt(stats.totalTime),color:'#6c63ff',icon:'⏱️'},
+        ].map(({label,val,color,icon})=>(
+          <div key={label} className="card" style={{textAlign:'center',padding:16}}>
+            <div style={{fontSize:28}}>{icon}</div>
+            <div style={{fontSize:26,fontWeight:700,color,margin:'6px 0'}}>{val}</div>
+            <div style={{fontSize:12,color:'var(--text3)'}}>{label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid-2" style={{marginBottom:24}}>
+        <div className="card">
+          <h3 style={{marginBottom:12}}>🗺 Gaze Heatmap</h3>
+          <p style={{fontSize:12,color:'var(--text3)',marginBottom:10}}>Areas where your gaze has been most active</p>
+          <div className="heatmap-wrap">
+            {heatPoints.map((p,i)=>(
+              <div key={i} className="heatmap-dot" style={{left:`${p.x}%`,top:`${p.y}%`,opacity:0.4+0.6*(i/Math.max(heatPoints.length,1))}}/>
+            ))}
+            {heatPoints.length===0&&<div style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',color:'var(--text3)',fontSize:13}}>Move your mouse to generate heatmap</div>}
+            <div style={{position:'absolute',bottom:6,right:8,fontSize:10,color:'var(--text3)'}}>Darker = more attention</div>
+          </div>
+        </div>
+
+        <div className="card">
+          <h3 style={{marginBottom:12}}>📊 Focus Breakdown</h3>
+          <div style={{marginBottom:16}}>
+            {[
+              {label:'Tab Switches',val:stats.tabSwitches,max:10,color:'#ff6b9d'},
+              {label:'Fast Scrolls',val:stats.fastScrolls,max:10,color:'#ffd166'},
+              {label:'Idle Events',val:Math.floor(stats.idleTime/30),max:10,color:'#8888aa'},
+            ].map(({label,val,max,color})=>(
+              <div key={label} style={{marginBottom:12}}>
+                <div style={{display:'flex',justifyContent:'space-between',fontSize:13,marginBottom:4}}>
+                  <span style={{color:'var(--text2)'}}>{label}</span>
+                  <span style={{fontWeight:600,color}}>{val}</span>
+                </div>
+                <div className="progress-bar">
+                  <div style={{height:'100%',width:`${Math.min(100,(val/max)*100)}%`,background:color,borderRadius:4,transition:'width 0.5s'}}/>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={{padding:12,background:'var(--surface2)',borderRadius:8,fontSize:13,lineHeight:1.7}}>
+            <strong>💡 Tips:</strong><br/>
+            {stats.tabSwitches>3?'• Try closing other tabs to reduce distraction\n':''}
+            {stats.fastScrolls>3?'• Slow down your reading pace for better retention\n':''}
+            {stats.idleTime>60?'• Consider a short break if you feel tired\n':''}
+            {stats.tabSwitches<=3&&stats.fastScrolls<=3&&stats.idleTime<=60?'✅ Great focus habits! Keep it up.':''}
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <h3 style={{marginBottom:12}}>📋 Focus Event Log</h3>
+        <div style={{maxHeight:300,overflowY:'auto'}}>
+          {events.length===0
+            ?<p style={{color:'var(--text3)',textAlign:'center',padding:20}}>No events yet — start browsing to track your focus</p>
+            :events.map((e,i)=>(
+              <div key={i} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 0',borderBottom:'1px solid var(--border)'}}>
+                <span style={{fontSize:18}}>{e.icon}</span>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:13,fontWeight:500}}>{e.text}</div>
+                </div>
+                <div style={{fontSize:11,color:'var(--text3)',whiteSpace:'nowrap'}}>{e.time}</div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FocusTimer(){
+  const [mode,setMode]=useState('work');
+  const [seconds,setSeconds]=useState(25*60);
+  const [running,setRunning]=useState(false);
+  const [sessions,setSessions]=useState(0);
+  const timerRef=useRef();
+
+  const DURATIONS={work:25*60,short:5*60,long:15*60};
+
+  const start=()=>{
+    setRunning(true);
+    timerRef.current=setInterval(()=>{
+      setSeconds(s=>{
+        if(s<=1){
+          clearInterval(timerRef.current);
+          setRunning(false);
+          if(mode==='work')setSessions(n=>n+1);
+          return 0;
+        }
+        return s-1;
+      });
+    },1000);
+  };
+  const pause=()=>{clearInterval(timerRef.current);setRunning(false);}
+  const reset=()=>{pause();setSeconds(DURATIONS[mode]);}
+  const switchMode=(m)=>{pause();setMode(m);setSeconds(DURATIONS[m]);}
+
+  useEffect(()=>()=>clearInterval(timerRef.current),[]);
+
+  const mins=String(Math.floor(seconds/60)).padStart(2,'0');
+  const secs=String(seconds%60).padStart(2,'0');
+  const pct=((DURATIONS[mode]-seconds)/DURATIONS[mode])*100;
+  const r=36;const circ=2*Math.PI*r;
+
+  return(
+    <div className="card" style={{textAlign:'center',padding:32}}>
+      <h3 style={{marginBottom:20}}>⏱️ Focus Timer</h3>
+      <div style={{display:'flex',justifyContent:'center',gap:8,marginBottom:24}}>
+        {[['work','🧠 Focus','25m'],['short','☕ Short','5m'],['long','🛋️ Long','15m']].map(([m,label,dur])=>(
+          <button key={m} className={`btn btn-sm ${mode===m?'btn-primary':'btn-ghost'}`} onClick={()=>switchMode(m)}>{label} ({dur})</button>
+        ))}
+      </div>
+      <div style={{position:'relative',display:'inline-flex',alignItems:'center',justifyContent:'center',marginBottom:24}}>
+        <svg width="120" height="120">
+          <circle cx="60" cy="60" r={r} fill="none" stroke="var(--border)" strokeWidth="6"/>
+          <circle cx="60" cy="60" r={r} fill="none" stroke="var(--primary)" strokeWidth="6"
+            strokeDasharray={circ} strokeDashoffset={circ*(1-pct/100)} strokeLinecap="round"
+            transform="rotate(-90 60 60)" style={{transition:'stroke-dashoffset 1s'}}/>
+        </svg>
+        <div style={{position:'absolute',textAlign:'center'}}>
+          <div style={{fontSize:24,fontWeight:700,color:'var(--primary)'}}>{mins}:{secs}</div>
+          <div style={{fontSize:11,color:'var(--text3)',textTransform:'uppercase'}}>{mode}</div>
+        </div>
+      </div>
+      <div style={{display:'flex',gap:8,justifyContent:'center',marginBottom:16}}>
+        {!running?<button className="btn btn-primary" onClick={start}>▶ Start</button>:<button className="btn btn-accent" onClick={pause}>⏸ Pause</button>}
+        <button className="btn btn-ghost" onClick={reset}>↺ Reset</button>
+      </div>
+      <p style={{fontSize:13,color:'var(--text3)'}}>Sessions completed today: <strong style={{color:'var(--primary)'}}>{sessions}</strong></p>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SETTINGS PANEL
+// ══════════════════════════════════════════════════════════════════
+function SettingsPanel({open,onClose,prefs,onPrefsChange,apiKey,setApiKey}){
+  const applyAccessibility=(updates)=>{
+    const np={...prefs,...updates};
+    document.body.className=[
+      np.dyslexiaFont?'dyslexia-mode':'',
+      np.adhd?'adhd-mode':'',
+      np.overlay!=='none'?`overlay-${np.overlay}`:'',
+      np.highContrast?'high-contrast':'',
+    ].filter(Boolean).join(' ');
+    onPrefsChange(np);
+  };
+
+  return(
+    <div className={`settings-panel${open?' open':''}`}>
+      <div className="flex-between" style={{marginBottom:24}}>
+        <h3>⚙️ Settings</h3>
+        <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
+      </div>
+      <div style={{display:'flex',flexDirection:'column',gap:20}}>
+        <div>
+          <div style={{fontSize:13,fontWeight:600,color:'var(--text3)',marginBottom:12,textTransform:'uppercase',letterSpacing:'0.05em'}}>API Key</div>
+          <GeminiKeyBar apiKey={apiKey} setApiKey={setApiKey}/>
+        </div>
+        <div>
+          <div style={{fontSize:13,fontWeight:600,color:'var(--text3)',marginBottom:12,textTransform:'uppercase',letterSpacing:'0.05em'}}>Accessibility</div>
+          {[
+            ['dyslexiaFont','🔤 Dyslexia Font (OpenDyslexic)'],
+            ['adhd','⚡ ADHD Focus Mode'],
+            ['highContrast','🌑 High Contrast'],
+          ].map(([k,label])=>(
+            <div key={k} className="flex-between" style={{marginBottom:12}}>
+              <span style={{fontSize:14}}>{label}</span>
+              <Toggle checked={!!prefs[k]} onChange={v=>applyAccessibility({[k]:v})}/>
+            </div>
+          ))}
+        </div>
+        <div>
+          <div style={{fontSize:13,fontWeight:600,color:'var(--text3)',marginBottom:12,textTransform:'uppercase',letterSpacing:'0.05em'}}>Background Overlay</div>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            {['none','yellow','sepia','blue'].map(o=>(
+              <button key={o} className={`btn btn-sm ${prefs.overlay===o?'btn-primary':'btn-ghost'}`} onClick={()=>applyAccessibility({overlay:o})} style={{textTransform:'capitalize'}}>{o}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div style={{fontSize:13,fontWeight:600,color:'var(--text3)',marginBottom:12,textTransform:'uppercase',letterSpacing:'0.05em'}}>Text Size</div>
+          <div style={{display:'flex',gap:8}}>
+            {[['small','14px'],['medium','16px'],['large','18px'],['xlarge','20px']].map(([s,px])=>(
+              <button key={s} className={`btn btn-sm ${prefs.fontSize===s?'btn-primary':'btn-ghost'}`}
+                onClick={()=>{document.documentElement.style.setProperty('--font-size',px);applyAccessibility({fontSize:s})}}
+                style={{textTransform:'capitalize'}}>{s}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div style={{fontSize:13,fontWeight:600,color:'var(--text3)',marginBottom:12,textTransform:'uppercase',letterSpacing:'0.05em'}}>Language</div>
+          <select value={prefs.language} onChange={e=>applyAccessibility({language:e.target.value})}>
+            {LANGUAGES.map(l=><option key={l}>{l}</option>)}
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MAIN APP
+// ══════════════════════════════════════════════════════════════════
+function App(){
+  const [screen,setScreen]=useState('landing');
+  const [page,setPage]=useState('dashboard');
+  const [prefs,setPrefs]=useState({name:'',dyslexia:false,adhd:false,dyslexiaFont:false,fontSize:'medium',overlay:'none',language:'English',highContrast:false});
+  const [content,setContent]=useState('');
+  const [apiKey,setApiKey]=useState('');
+  const [settingsOpen,setSettingsOpen]=useState(false);
+  const [sidebarOpen,setSidebarOpen]=useState(true);
+  const [stats,setStats]=useState({sessions:0,words:0,minutes:0,quizzes:0});
+  const [eyeEnabled,setEyeEnabled]=useState(false);
+  const tracker=useEyeTracker(eyeEnabled);
+
+  // Track time
+  useEffect(()=>{
+    const t=setInterval(()=>setStats(s=>({...s,minutes:s.minutes+1})),60000);
+    return()=>clearInterval(t);
+  },[]);
+
+  if(screen==='landing')return<LandingPage onStart={()=>setScreen('onboarding')}/>;
+  if(screen==='onboarding')return<OnboardingPage onComplete={(p)=>{setPrefs(p);setScreen('app');
+    if(p.dyslexiaFont||p.dyslexia)document.body.classList.add('dyslexia-mode');
+    if(p.adhd)document.body.classList.add('adhd-mode');
+    if(p.overlay!=='none')document.body.classList.add(`overlay-${p.overlay}`);
+  }}/>;
+
+  const navItems=[
+    {id:'dashboard',icon:'🏠',label:'Dashboard'},
+    {id:'learn',icon:'📖',label:'Learning'},
+    {id:'slides',icon:'📊',label:'Slides'},
+    {id:'quiz',icon:'🧩',label:'Quiz'},
+    {id:'ai',icon:'🤖',label:'AI Assistant'},
+    {id:'image',icon:'🖼️',label:'Text to Image'},
+    {id:'video',icon:'🎬',label:'Video Script'},
+    {id:'language',icon:'🌍',label:'Languages'},
+    {id:'focus',icon:'⏱️',label:'Focus Timer'},
+    {id:'eyetrack',icon:'👁',label:'Eye Tracker'},
+  ];
+
+  const renderPage=()=>{
+    const commonProps={apiKey,prefs,content,setContent,setPage};
+    switch(page){
+      case'dashboard':return<DashboardPage {...commonProps} stats={stats} onStats={setStats}/>;
+      case'learn':return<LearningPage {...commonProps} onStats={setStats}/>;
+      case'slides':return<SlidesPage {...commonProps}/>;
+      case'quiz':return<QuizPage {...commonProps} onStats={setStats}/>;
+      case'ai':return<AIAssistantPage {...commonProps}/>;
+      case'image':return<ImagePage {...commonProps}/>;
+      case'video':return<VideoPage {...commonProps}/>;
+      case'language':return<LanguagePage {...commonProps} onPrefsChange={setPrefs}/>;
+      case'focus':return(
+        <div className="fade-in">
+          <div className="page-header"><h1>⏱️ Focus & Productivity</h1><p style={{color:'var(--text2)'}}>Pomodoro timer for focused study sessions</p></div>
+          <div style={{maxWidth:400}}><FocusTimer/></div>
+        </div>
+      );
+      case'eyetrack':return<EyeTrackingPage tracker={tracker}/>;
+      default:return<DashboardPage {...commonProps} stats={stats} onStats={setStats}/>;
+    }
+  };
+
+  return(
+    <div className="app-shell">
+      <div className={`sidebar${sidebarOpen?'':' hidden'}`}>
+        <div className="logo">
+          <div className="logo-icon">N</div>
+          <div className="logo-text">NeuroAdapt</div>
+        </div>
+        {navItems.map(item=>(
+          <button key={item.id} className={`nav-item${page===item.id?' active':''}`} onClick={()=>setPage(item.id)}>
+            <span className="nav-icon">{item.icon}</span>
+            {item.label}
+          </button>
+        ))}
+        <div style={{flex:1}}/>
+        <button className="nav-item" onClick={()=>setSettingsOpen(true)}><span className="nav-icon">⚙️</span> Settings</button>
+        <button className="nav-item" onClick={()=>setScreen('landing')}><span className="nav-icon">🚪</span> Exit</button>
+      </div>
+
+      <div className={`main${sidebarOpen?'':' full-width'}`}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:16}}>
+          <button className="btn btn-ghost btn-sm" onClick={()=>setSidebarOpen(s=>!s)}>{sidebarOpen?'◀ Hide':'▶ Menu'}</button>
+          <div style={{display:'flex',gap:8,alignItems:'center'}}>
+            <button className={`btn btn-sm ${eyeEnabled?'btn-primary':'btn-ghost'}`} onClick={()=>setEyeEnabled(e=>!e)} title="Toggle Eye Tracking">
+              {eyeEnabled?'👁 Tracking ON':'👁 Track Focus'}
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={()=>setSettingsOpen(true)}>⚙️ Settings</button>
+          </div>
+        </div>
+        {eyeEnabled&&<EyeTrackerWidget tracker={tracker} onOpenPage={()=>setPage('eyetrack')}/>}
+        <ApiKeyBanner apiKey={apiKey} setApiKey={setApiKey}/>
+        {renderPage()}
+      </div>
+
+      <SettingsPanel open={settingsOpen} onClose={()=>setSettingsOpen(false)} prefs={prefs} onPrefsChange={setPrefs} apiKey={apiKey} setApiKey={setApiKey}/>
+      {settingsOpen&&<div onClick={()=>setSettingsOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.3)',zIndex:190}}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
